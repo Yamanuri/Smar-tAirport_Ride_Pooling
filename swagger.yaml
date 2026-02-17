@@ -1,0 +1,186 @@
+openapi: 3.0.0
+info:
+  title: Smart Airport Ride Pooling API
+  description: Backend API for a ride pooling system.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local Server
+
+paths:
+  /api/users:
+    post:
+      summary: Create a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+              required:
+                - name
+                - email
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /api/cabs:
+    post:
+      summary: Register a cab
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                driver_name:
+                  type: string
+                capacity:
+                  type: integer
+                location:
+                  $ref: '#/components/schemas/Point'
+              required:
+                - driver_name
+                - location
+      responses:
+        '201':
+          description: Cab registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cab'
+
+  /api/cabs/{id}/location:
+    put:
+      summary: Update cab location
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: ID of the cab to update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                latitude:
+                  type: number
+                longitude:
+                  type: number
+              required:
+                - latitude
+                - longitude
+      responses:
+        '200':
+          description: Location updated
+
+  /api/bookings:
+    post:
+      summary: Book a ride
+      description: Creates a booking and attempts to match with a nearby cab.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_id:
+                  type: string
+                  format: uuid
+                source:
+                  $ref: '#/components/schemas/Point'
+                destination: 
+                  $ref: '#/components/schemas/Point'
+                luggage_count:
+                  type: integer
+                detour_tolerance:
+                  type: number
+              required:
+                - user_id
+                - source
+                - destination
+      responses:
+        '201':
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+
+components:
+  schemas:
+    Point:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [Point]
+        coordinates:
+          type: array
+          items:
+            type: number
+          minItems: 2
+          maxItems: 2
+      required:
+        - type
+        - coordinates
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+
+    Cab:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        driver_name:
+          type: string
+        status:
+          type: string
+          enum: [AVAILABLE, BUSY]
+        capacity:
+          type: integer
+        occupied_seats:
+          type: integer
+        current_location: 
+          $ref: '#/components/schemas/Point'
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING, MATCHED]
+        price:
+          type: number
+          format: float
+        cab:
+          $ref: '#/components/schemas/Cab'
